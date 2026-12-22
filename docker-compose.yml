@@ -1,6 +1,8 @@
 services:
   aima-monitor:
-    build: .
+    build:
+      context: "https://github.com/Khamull/AIMA-Bot.git#main"
+      dockerfile: Dockerfile
     image: aima-monitor:latest
     init: true
     restart: unless-stopped

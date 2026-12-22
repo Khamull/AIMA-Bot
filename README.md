@@ -40,7 +40,7 @@ Create a Portainer Stack using **Repository** as the build method:
 | `AIMA_WEB_PORT` | Optional host port; defaults to `8080` |
 | `AIMA_WEB_BIND` | Optional host interface; defaults to `0.0.0.0` |
 
-Portainer clones the public repository and builds the image from its Dockerfile. No AIMA or Telegram credentials are needed in the Stack variables. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
+The Compose build context explicitly points to the public repository's `main` branch and root `Dockerfile`, so it works when Portainer uses either a Git Repository stack or the Web editor. No AIMA or Telegram credentials are needed in the Stack variables. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
 
 On first use, the dashboard asks for the AIMA email, residence title, password, Telegram bot token, and chat ID. It saves these settings encrypted with AES-256-GCM in `/data/config.enc`. The `aima-data` volume also keeps the monitor state and recent request log across restarts. Set both password environment variables in Portainer so the dashboard can unlock the encrypted settings automatically when the container restarts.
 
