@@ -37,6 +37,7 @@ Create a Portainer Stack using **Repository** as the build method:
 | --- | --- |
 | `AIMA_DASHBOARD_PASSWORD` | A strong dashboard password with at least 16 characters |
 | `AIMA_VAULT_PASSPHRASE` | A separate strong passphrase with at least 12 characters |
+| `AIMA_DATA_DIR` | Optional Docker host directory or named volume; defaults to the `aima-data` named volume |
 | `AIMA_WEB_PORT` | Optional host port; defaults to `8080` |
 | `AIMA_WEB_BIND` | Optional host interface; defaults to `0.0.0.0` |
 

@@ -18,7 +18,7 @@ services:
     ports:
       - "${AIMA_WEB_BIND:-0.0.0.0}:${AIMA_WEB_PORT:-8080}:8080"
     volumes:
-      - aima-data:/data
+      - "${AIMA_DATA_DIR:-aima-data}:/data"
 
 volumes:
   aima-data:
