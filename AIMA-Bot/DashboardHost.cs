@@ -306,12 +306,13 @@ internal sealed class DashboardOperations
         try
         {
             var entries = JsonSerializer.Deserialize<DashboardLog[]>(await File.ReadAllTextAsync(_logPath)) ?? [];
-            foreach (var entry in entries.TakeLast(25))
+            var validEntries = entries.Where(entry => entry is not null).ToArray();
+            foreach (var entry in validEntries.TakeLast(25))
                 _logs.Enqueue(entry);
-            var lastCheck = entries.LastOrDefault(entry =>
-                entry.Message.Contains("AIMA check started", StringComparison.OrdinalIgnoreCase) ||
-                entry.Message.Contains("check succeeded", StringComparison.OrdinalIgnoreCase) ||
-                entry.Message.Contains("check failed", StringComparison.OrdinalIgnoreCase));
+            var lastCheck = validEntries.LastOrDefault(entry =>
+                entry.Message?.Contains("AIMA check started", StringComparison.OrdinalIgnoreCase) == true ||
+                entry.Message?.Contains("check succeeded", StringComparison.OrdinalIgnoreCase) == true ||
+                entry.Message?.Contains("check failed", StringComparison.OrdinalIgnoreCase) == true);
             if (lastCheck is not null)
                 Interlocked.Exchange(ref _lastCheckAttemptUtcTicks, lastCheck.AtUtc.UtcDateTime.Ticks);
         }
