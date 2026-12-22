@@ -1,11 +1,20 @@
 services:
   aima-monitor:
     build: .
-    image: aima-monitor:local
+    image: aima-monitor:latest
     init: true
-    stdin_open: true
-    tty: true
-    ipc: host
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      AIMA_WEB_MODE: "true"
+      AIMA_DOCKER_MODE: "true"
+      AIMA_CONFIG_VAULT: /data/config.enc
+      AIMA_STATE_FILE: /data/state.json
+      AIMA_LOG_FILE: /data/dashboard-log.json
+      AIMA_DASHBOARD_PASSWORD: ${AIMA_DASHBOARD_PASSWORD:?Set a dashboard password in Portainer}
+      AIMA_VAULT_PASSPHRASE: ${AIMA_VAULT_PASSPHRASE:?Set a vault passphrase in Portainer}
+    ports:
+      - "${AIMA_WEB_BIND:-0.0.0.0}:${AIMA_WEB_PORT:-8080}:8080"
     volumes:
       - aima-data:/data
 

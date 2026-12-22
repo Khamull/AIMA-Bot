@@ -11,6 +11,13 @@ internal static class Program
 
     private static async Task Main(string[] args)
     {
+        if (args.Contains("--web", StringComparer.OrdinalIgnoreCase) ||
+            string.Equals(Environment.GetEnvironmentVariable("AIMA_WEB_MODE"), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            await DashboardHost.RunAsync();
+            return;
+        }
+
         if (args.Contains("--probe-portal", StringComparer.OrdinalIgnoreCase))
         {
             await ProbePortalAsync();
@@ -125,7 +132,7 @@ internal static class Program
         Console.WriteLine("Portal probe succeeded: email, residence title, password, and authenticate controls found.");
     }
 
-    private static async Task<PortalSnapshot> ReadPortalSnapshotAsync(AppConfig config, bool captureLayout = false)
+    internal static async Task<PortalSnapshot> ReadPortalSnapshotAsync(AppConfig config, bool captureLayout = false)
     {
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
@@ -274,13 +281,13 @@ internal static class Program
         line.Length <= 500 && Regex.IsMatch(line,
             @"(?i)estado|status|processo|submetid|an[aá]lis|avalia[çc][aã]o|decis[aã]o|document|pagamento|pendente|deferid|indeferid|cart[aã]o|agend|biometr|conclu[ií]d|expedi[cç][aã]o|entregue|recebid");
 
-    private static async Task ProcessSnapshotAsync(AppConfig config, HttpClient httpClient, PortalSnapshot snapshot)
+    internal static async Task ProcessSnapshotAsync(AppConfig config, HttpClient httpClient, PortalSnapshot snapshot)
     {
         var previousState = await LoadSavedStateAsync(config.StateFile);
 
         if (previousState is null || string.IsNullOrWhiteSpace(previousState.StatusHash) || string.IsNullOrWhiteSpace(previousState.AddressHash))
         {
-            await SaveStateAsync(config.StateFile, new SavedState(snapshot.StatusHash, snapshot.AddressHash, DateTimeOffset.UtcNow));
+            await SaveStateAsync(config.StateFile, ToSavedState(snapshot, null));
             Console.WriteLine("Initial status and address baseline saved; no notification sent.");
             return;
         }
@@ -291,18 +298,18 @@ internal static class Program
         {
             var noChangeMessage = BuildNotificationMessage(snapshot, statusChanged: false, addressChanged: false, isTest: false);
             await SendTelegramMessageAsync(config, httpClient, noChangeMessage);
-            await SaveStateAsync(config.StateFile, new SavedState(snapshot.StatusHash, snapshot.AddressHash, DateTimeOffset.UtcNow));
+            await SaveStateAsync(config.StateFile, ToSavedState(snapshot, false));
             Console.WriteLine("No tracked change; status summary sent.");
             return;
         }
 
         var message = BuildNotificationMessage(snapshot, statusChanged, addressChanged, isTest: false);
         await SendTelegramMessageAsync(config, httpClient, message);
-        await SaveStateAsync(config.StateFile, new SavedState(snapshot.StatusHash, snapshot.AddressHash, DateTimeOffset.UtcNow));
+        await SaveStateAsync(config.StateFile, ToSavedState(snapshot, addressChanged));
         Console.WriteLine("Tracked change detected and Telegram notification sent.");
     }
 
-    private static async Task<SavedState?> LoadSavedStateAsync(string path)
+    internal static async Task<SavedState?> LoadSavedStateAsync(string path)
     {
         if (!File.Exists(path))
             return null;
@@ -310,6 +317,10 @@ internal static class Program
         await using var input = File.OpenRead(path);
         return await JsonSerializer.DeserializeAsync<SavedState>(input);
     }
+
+    private static SavedState ToSavedState(PortalSnapshot snapshot, bool? addressChanged) =>
+        new(snapshot.StatusHash, snapshot.AddressHash, DateTimeOffset.UtcNow, snapshot.ProcessStage,
+            snapshot.ProcessStatus, snapshot.ProcessSummary, snapshot.ProcessDetails, addressChanged);
 
     private static string BuildNotificationMessage(PortalSnapshot snapshot, bool statusChanged, bool addressChanged, bool isTest)
     {
@@ -343,7 +354,7 @@ internal static class Program
         await JsonSerializer.SerializeAsync(output, state, JsonOptions);
     }
 
-    private static async Task SendTelegramMessageAsync(AppConfig config, HttpClient httpClient, string message)
+    internal static async Task SendTelegramMessageAsync(AppConfig config, HttpClient httpClient, string message)
     {
         if (config.TelegramToken == "SEU_BOT_TOKEN" || config.TelegramChatId == "SEU_CHAT_ID")
             throw new InvalidOperationException("Telegram token and chat ID still contain the original placeholder values.");
