@@ -3,7 +3,7 @@ using System.Diagnostics;
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
-var stateFile = "../AIMA-Bot/AIMA-Bot/bin/Debug/net9.0/state.json";
+var stateFile = "../AIMA-Bot/AIMA-Bot/bin/Debug/net10.0/state.json";
 
 app.MapGet("/", async ctx =>
 {

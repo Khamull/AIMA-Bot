@@ -8,6 +8,12 @@ This project was created for the author's personal use and is free to use. It cu
 
 This project is distributed under the MIT License. See [LICENSE](LICENSE).
 
+## Requirements
+
+- .NET 10 SDK for local builds and runs
+- Docker Compose or Portainer for container deployment
+- Playwright .NET 1.65.2; the Docker image includes its matching browser binaries
+
 ## Run locally
 
 The console monitor reads `AIMA-Bot/appsettings.json`. That file is intentionally ignored by Git and Docker. Run the existing monitor with:
