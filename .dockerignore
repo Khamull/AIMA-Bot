@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.csproj.user
+**/appsettings.json
+**/appsettings.*.json
+**/state.json
+**/config.enc
+**/aima-portal-layout.png
+.git/
+.vs/

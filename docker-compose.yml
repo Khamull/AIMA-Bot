@@ -1,0 +1,13 @@
+services:
+  aima-monitor:
+    build: .
+    image: aima-monitor:local
+    init: true
+    stdin_open: true
+    tty: true
+    ipc: host
+    volumes:
+      - aima-data:/data
+
+volumes:
+  aima-data:
