@@ -63,16 +63,24 @@ internal static class DashboardHost
                 return Results.BadRequest(new { error = exception.Message });
             }
         });
-        app.MapGet("/api/status", async (ConfigStore store) =>
+        app.MapGet("/api/status", async (ConfigStore store, DashboardOperations service) =>
         {
             if (store.Current is null)
-                return Results.Ok(new { configured = false, message = "Complete the configuration form to start monitoring." });
+                return Results.Ok(new
+                {
+                    configured = false,
+                    message = "Complete the configuration form to start monitoring.",
+                    lastAttemptedCheckAtUtc = service.LastCheckAttemptAtUtc,
+                    nextScheduledCheckAtUtc = service.NextScheduledCheckAtUtc
+                });
 
             var state = await Program.LoadSavedStateAsync(store.Current.StateFile);
             return Results.Ok(new
             {
                 configured = true,
                 checkedAtUtc = state?.CheckedAtUtc,
+                lastAttemptedCheckAtUtc = service.LastCheckAttemptAtUtc,
+                nextScheduledCheckAtUtc = service.NextScheduledCheckAtUtc,
                 processStage = state?.ProcessStage,
                 processStatus = state?.ProcessStatus,
                 processSummary = state?.ProcessSummary,
@@ -153,7 +161,8 @@ internal static class DashboardHost
             const byId=id=>document.getElementById(id);const api=async(path,method='GET',body)=>{const response=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const data=await response.json();if(!response.ok)throw new Error(data.error||data.message||'Request failed');return data};
             async function refresh(){try{const [config,status,logs]=await Promise.all([api('/api/config'),api('/api/status'),api('/api/logs')]);
               if(config.configured){byId('email').value=config.email;byId('title').value=config.residenceTitle;byId('loginUrl').value=config.loginUrl;byId('chatId').value=config.telegramChatId;byId('interval').value=config.checkIntervalMinutes;}
-              byId('status').textContent=!status.configured?'Configuration required.':!status.checkedAtUtc?'Waiting for the first check.':`${status.processStage||'Unknown'} — ${status.processStatus||'Status unavailable'}\n${status.processSummary||''}\nAddress: ${status.addressChangedFromPrevious===null?'baseline saved':status.addressChangedFromPrevious?'changed on the last check':'unchanged on the last check'}\nChecked: ${new Date(status.checkedAtUtc).toLocaleString()}`;
+              const formatTime=value=>value?new Date(value).toLocaleString():'Not available';
+              byId('status').textContent=!status.configured?'Configuration required.':`${status.processStage||'Waiting for first check'} — ${status.processStatus||''}\n${status.processSummary||''}\nAddress: ${status.addressChangedFromPrevious===null?'baseline saved':status.addressChangedFromPrevious?'changed on the last check':'unchanged on the last check'}\nLast verification attempt: ${formatTime(status.lastAttemptedCheckAtUtc)}\nLast successful portal read: ${formatTime(status.checkedAtUtc)}\nNext scheduled verification: ${formatTime(status.nextScheduledCheckAtUtc)}`;
               byId('logs').textContent=logs.length?logs.map(item=>`${new Date(item.atUtc).toLocaleString()}  ${item.message}`).join('\n'):'No requests yet.';
             }catch(error){byId('status').textContent=error.message;}}
             byId('settings').addEventListener('submit',async event=>{event.preventDefault();try{await api('/api/config','POST',{email:byId('email').value,residenceTitle:byId('title').value,password:byId('password').value,loginUrl:byId('loginUrl').value,telegramToken:byId('token').value,telegramChatId:byId('chatId').value,checkIntervalMinutes:Number(byId('interval').value)});byId('password').value='';byId('token').value='';await refresh();alert('Configuration saved.');}catch(error){alert(error.message);}});
@@ -274,6 +283,8 @@ internal sealed class DashboardOperations
     private readonly ConcurrentQueue<DashboardLog> _logs = new();
     private readonly string _logPath;
     private readonly SemaphoreSlim _logGate = new(1, 1);
+    private long _lastCheckAttemptUtcTicks;
+    private long _nextScheduledCheckUtcTicks;
 
     public DashboardOperations(ConfigStore configStore)
     {
@@ -284,6 +295,8 @@ internal sealed class DashboardOperations
                        : Path.Combine(AppContext.BaseDirectory, "dashboard-log.json"));
     }
 
+    public DateTimeOffset? LastCheckAttemptAtUtc => ReadTimestamp(ref _lastCheckAttemptUtcTicks);
+    public DateTimeOffset? NextScheduledCheckAtUtc => ReadTimestamp(ref _nextScheduledCheckUtcTicks);
     public DashboardLog[] GetLogs() => _logs.ToArray().Reverse().ToArray();
 
     public async Task LoadLogsAsync()
@@ -295,6 +308,12 @@ internal sealed class DashboardOperations
             var entries = JsonSerializer.Deserialize<DashboardLog[]>(await File.ReadAllTextAsync(_logPath)) ?? [];
             foreach (var entry in entries.TakeLast(25))
                 _logs.Enqueue(entry);
+            var lastCheck = entries.LastOrDefault(entry =>
+                entry.Message.Contains("AIMA check started", StringComparison.OrdinalIgnoreCase) ||
+                entry.Message.Contains("check succeeded", StringComparison.OrdinalIgnoreCase) ||
+                entry.Message.Contains("check failed", StringComparison.OrdinalIgnoreCase));
+            if (lastCheck is not null)
+                Interlocked.Exchange(ref _lastCheckAttemptUtcTicks, lastCheck.AtUtc.UtcDateTime.Ticks);
         }
         catch (JsonException)
         {
@@ -311,6 +330,9 @@ internal sealed class DashboardOperations
             if (config is null)
                 return new DashboardOperationResult(false, "Save the AIMA and Telegram configuration first.");
 
+            var attemptedAt = DateTimeOffset.UtcNow;
+            Interlocked.Exchange(ref _lastCheckAttemptUtcTicks, attemptedAt.UtcDateTime.Ticks);
+            await AddLogAsync($"{source} AIMA check started.");
             try
             {
                 var snapshot = await Program.ReadPortalSnapshotAsync(config);
@@ -371,9 +393,16 @@ internal sealed class DashboardOperations
             var config = _configStore.Current;
             if (config is not null)
                 await CheckAsync("Scheduled");
-            var minutes = Math.Clamp(config?.CheckIntervalMinutes ?? 1, 1, 1440);
+            var minutes = Math.Clamp(_configStore.Current?.CheckIntervalMinutes ?? 1, 1, 1440);
+            Interlocked.Exchange(ref _nextScheduledCheckUtcTicks, DateTimeOffset.UtcNow.AddMinutes(minutes).UtcDateTime.Ticks);
             await Task.Delay(TimeSpan.FromMinutes(minutes), cancellationToken);
         }
+    }
+
+    private static DateTimeOffset? ReadTimestamp(ref long timestampTicks)
+    {
+        var ticks = Interlocked.Read(ref timestampTicks);
+        return ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero);
     }
 
     private async Task AddLogAsync(string message)
