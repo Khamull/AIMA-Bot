@@ -51,7 +51,7 @@ The Compose build context explicitly points to the public repository's `main` br
 
 On first use, the dashboard asks for the AIMA email, residence title, password, Telegram bot token, and chat ID. It saves these settings encrypted with AES-256-GCM in `/data/config.enc`. The `aima-data` volume also keeps the monitor state and recent request log across restarts. Set both password environment variables in Portainer so the dashboard can unlock the encrypted settings automatically when the container restarts.
 
-The dashboard checks AIMA automatically using the configured interval, shows the latest process status and address comparison, and keeps the latest 25 dashboard request results. **Check AIMA now** performs a portal check and follows the monitor's existing notification behavior. **Test Telegram delivery** sends a standalone test message without contacting AIMA or changing the saved baseline.
+The dashboard checks AIMA automatically using the configured interval, shows the last verification attempt, last successful portal read, next scheduled verification, current process status, and address comparison. It keeps the latest 25 dashboard request results. **Check AIMA now** performs a portal check and follows the monitor's existing notification behavior. **Test Telegram delivery** sends a standalone test message without contacting AIMA or changing the saved baseline.
 
 The configuration form can update the AIMA details, portal URL, Telegram chat ID, and check interval. Leave the password or bot token field blank to keep its current value. Replacing either secret encrypts the updated configuration before writing it to the volume.
 

@@ -29,7 +29,7 @@ dotnet run --project .\AIMA-Bot\AIMA-Bot.csproj -- --web
 
 The dashboard listens on port `8080`. It requires `AIMA_DASHBOARD_PASSWORD` (at least 16 characters) and `AIMA_VAULT_PASSPHRASE` (at least 12 characters). The dashboard uses HTTP Basic authentication with username `admin`. Keep it on a trusted network or put it behind HTTPS; do not expose port `8080` directly to the public internet.
 
-The dashboard supports initial configuration and updates, current status, the last 25 request log entries, an on-demand AIMA check, and a standalone Telegram delivery test. Blank AIMA password and Telegram token fields in the settings form mean keep the currently saved value.
+The dashboard supports initial configuration and updates, current status, last attempted and last successful check times, the next scheduled check time, the last 25 request log entries, an on-demand AIMA check, and a standalone Telegram delivery test. Blank AIMA password and Telegram token fields in the settings form mean keep the currently saved value.
 
 ## Configuration and saved data
 
