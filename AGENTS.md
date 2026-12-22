@@ -64,6 +64,9 @@ Do not claim that a Docker image was built or deployed unless Docker is availabl
 ## Git and secret handling
 
 - Before edits, inspect `git status`, branch, and remote. Preserve user changes.
+- For every task that changes this repository, create a fresh topic branch from the latest `origin/main` before editing. Example: `git fetch origin main` followed by `git switch --create <type>/<short-task-name> origin/main`.
+- Never edit, commit, or push task changes directly on `main`. Commit and push only the topic branch. Use a pull request to bring changes into `main`; leave it unmerged unless the user asks to merge it.
+- Do not reuse a branch from another task unless the user explicitly asks. If local changes exist before branching, preserve them and make sure they remain on the task branch without resetting or discarding work.
 - The repository is public. Scan candidate changes for secrets and personal data before committing or pushing.
 - `.gitignore` and `.dockerignore` exclude appsettings, encrypted vaults, state, logs, screenshots, environment files, and build output. Never override those exclusions to add local data.
 - Never include AIMA credentials, Telegram bot tokens/chat IDs, dashboard passwords, vault passphrases, or contents of local configuration files in tool output, commits, issues, or documentation.
