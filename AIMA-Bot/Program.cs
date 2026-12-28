@@ -201,16 +201,35 @@ internal static class Program
         var status = lines.FirstOrDefault(line => Regex.IsMatch(line, @"(?i)^Pedido\s+")) ??
                      lines.FirstOrDefault(line => line.StartsWith("O seu pedido", StringComparison.OrdinalIgnoreCase)) ??
                      "Portal status unavailable";
-        var summary = lines.FirstOrDefault(line => line.StartsWith("O seu pedido", StringComparison.OrdinalIgnoreCase)) ?? status;
         var details = lines
             .Where(line => line.StartsWith("Por favor", StringComparison.OrdinalIgnoreCase) ||
                            line.StartsWith("Tem ", StringComparison.OrdinalIgnoreCase) ||
                            line.StartsWith("Se já efetuou", StringComparison.OrdinalIgnoreCase))
             .ToArray();
+        var summary = lines.FirstOrDefault(line => line.StartsWith("O seu pedido", StringComparison.OrdinalIgnoreCase)) ??
+                      (status == "Portal status unavailable" ? details.FirstOrDefault() ?? status : status);
         var stage = DetermineStage(status + " " + summary);
+
+        // Some portal layouts omit the "Pedido" status and show the current action as guidance.
+        // Use that guidance only as a fallback because the page also lists every workflow step.
+        if (stage == "Unknown")
+            stage = DetermineStage(string.Join(" ", details));
+
+        if (status == "Portal status unavailable" && stage != "Unknown")
+            status = StageStatus(stage);
 
         return new ProcessStatus(stage, status, summary, details);
     }
+
+    private static string StageStatus(string stage) => stage switch
+    {
+        "Payment" => "Payment required",
+        "Documents" => "Document submission required",
+        "Assessment" => "Under assessment",
+        "Completed" => "Completed",
+        "Submitted" => "Submitted",
+        _ => "Portal status unavailable"
+    };
 
     private static string DetermineStage(string status)
     {
