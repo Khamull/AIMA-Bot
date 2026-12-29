@@ -32,7 +32,7 @@ The web dashboard listens on port `8080`. `AIMA_WEB_MODE=true` can be used inste
 
 ## Deploy with Portainer
 
-Create a Portainer Stack using **Repository** as the build method:
+Create a Portainer Stack using **Repository** as the deployment method:
 
 1. Repository URL: `https://github.com/Khamull/AIMA-Bot.git`
 2. Repository reference: `refs/heads/main`
@@ -48,7 +48,9 @@ Create a Portainer Stack using **Repository** as the build method:
 | `AIMA_WEB_BIND` | Optional host interface; defaults to `0.0.0.0` |
 | `AIMA_CHECK_INTERVAL_MINUTES` | Optional check interval in minutes (5–1440); when set, this overrides the interval saved in the dashboard |
 
-The Compose build context explicitly points to the public repository's `main` branch and root `Dockerfile`, so it works when Portainer uses either a Git Repository stack or the Web editor. Compose builds the image from source and does not try to pull a nonexistent `aima-monitor` image from Docker Hub. No AIMA or Telegram credentials are needed in the Stack variables. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
+GitHub Actions builds and publishes the container image to `ghcr.io/khamull/aima-bot` after changes reach `main`. The Compose file pulls the `main` tag, so Portainer does not build the image from source. After the first successful workflow run, set the GHCR package visibility to **Public** so the server can pull it without registry credentials. On the first rollout, wait for the **Publish container image** workflow to succeed and make the package public before redeploying the Stack. The Stack still reads this repository for `docker-compose.yml`; no AIMA or Telegram credentials are needed in the GitHub workflow. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
+
+Each image also receives a commit SHA tag. Git tags in the form `v1.2.3` publish version tags (`1.2.3`, `1.2`, `1`, and `latest`). To roll back, change the Compose image tag to a known commit SHA or release version and redeploy. The Compose `pull_policy: always` setting makes each deployment check GHCR for the configured tag.
 
 On first use, the dashboard asks for the AIMA email, residence title, password, Telegram bot token, and chat ID. It saves these settings encrypted with AES-256-GCM in `/data/config.enc`. The `aima-data` volume also keeps the monitor state and recent request log across restarts. Set both password environment variables in Portainer so the dashboard can unlock the encrypted settings automatically when the container restarts.
 
@@ -63,10 +65,11 @@ The dashboard uses HTTP Basic authentication. Keep it on a trusted private netwo
 Set `AIMA_DASHBOARD_PASSWORD` and `AIMA_VAULT_PASSPHRASE` in the deployment environment, then run:
 
 ```sh
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 ```
 
-The web dashboard is enabled by the Compose file. The console monitor remains available with `dotnet run` or by running the built container with `AIMA_WEB_MODE` unset.
+The web dashboard is enabled by the Compose file. The console monitor remains available with `dotnet run` or by running the container with `AIMA_WEB_MODE` unset.
 
 ## Telegram setup
 

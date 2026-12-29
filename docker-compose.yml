@@ -1,8 +1,7 @@
 services:
   aima-monitor:
-    build:
-      context: "https://github.com/Khamull/AIMA-Bot.git#main"
-      dockerfile: Dockerfile
+    image: ghcr.io/khamull/aima-bot:main
+    pull_policy: always
     init: true
     restart: unless-stopped
     shm_size: 1gb
