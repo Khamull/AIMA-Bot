@@ -154,6 +154,7 @@ internal static class DashboardHost
               <div><label for="token">Telegram bot token</label><input id="token" type="password" autocomplete="new-password" placeholder="Leave blank to keep current">
               <label for="chatId">Telegram chat ID</label><input id="chatId" required>
               <label for="interval">Check interval in minutes</label><input id="interval" type="number" min="5" max="1440" required>
+              <p class="notice">AIMA_CHECK_INTERVAL_MINUTES in Docker overrides this saved value.</p>
               <p class="notice">The dashboard account name is <strong>admin</strong>. Its password is configured in Portainer.</p></div>
             </div><button type="submit">Save configuration</button></form></section>
           <section><h2>Recent request log</h2><pre id="logs">No requests yet.</pre></section>
@@ -231,8 +232,8 @@ internal sealed class ConfigStore
     {
         var config = Current;
         return config is null
-            ? new DashboardConfigView(false, "", "", "https://portal-renovacoes.aima.gov.pt/ords/r/aima/aima-pr/login", "", 30)
-            : new DashboardConfigView(true, config.Email, config.ResidenceTitle, config.LoginUrl, config.TelegramChatId, config.CheckIntervalMinutes);
+            ? new DashboardConfigView(false, "", "", "https://portal-renovacoes.aima.gov.pt/ords/r/aima/aima-pr/login", "", new AppConfig().GetEffectiveCheckIntervalMinutes())
+            : new DashboardConfigView(true, config.Email, config.ResidenceTitle, config.LoginUrl, config.TelegramChatId, config.GetEffectiveCheckIntervalMinutes());
     }
 
     public async Task SaveAsync(DashboardConfigInput input)
@@ -394,7 +395,7 @@ internal sealed class DashboardOperations
             var config = _configStore.Current;
             if (config is not null)
                 await CheckAsync("Scheduled");
-            var minutes = Math.Clamp(_configStore.Current?.CheckIntervalMinutes ?? 1, 1, 1440);
+            var minutes = _configStore.Current?.GetEffectiveCheckIntervalMinutes() ?? 1;
             Interlocked.Exchange(ref _nextScheduledCheckUtcTicks, DateTimeOffset.UtcNow.AddMinutes(minutes).UtcDateTime.Ticks);
             await Task.Delay(TimeSpan.FromMinutes(minutes), cancellationToken);
         }

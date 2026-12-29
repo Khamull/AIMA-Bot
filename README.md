@@ -46,6 +46,7 @@ Create a Portainer Stack using **Repository** as the build method:
 | `AIMA_DATA_DIR` | Optional absolute Docker host directory for a bind mount, such as `/opt/docker/aima`; leave unset to use the declared `aima-data` named volume |
 | `AIMA_WEB_PORT` | Optional host port; defaults to `8080` |
 | `AIMA_WEB_BIND` | Optional host interface; defaults to `0.0.0.0` |
+| `AIMA_CHECK_INTERVAL_MINUTES` | Optional check interval in minutes (5–1440); when set, this overrides the interval saved in the dashboard |
 
 The Compose build context explicitly points to the public repository's `main` branch and root `Dockerfile`, so it works when Portainer uses either a Git Repository stack or the Web editor. Compose builds the image from source and does not try to pull a nonexistent `aima-monitor` image from Docker Hub. No AIMA or Telegram credentials are needed in the Stack variables. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
 
