@@ -88,7 +88,7 @@ internal static class Program
         }
 
         Console.WriteLine("AIMA renewal monitor started.");
-        Console.WriteLine($"Polling every {config.CheckIntervalMinutes} minutes.");
+        Console.WriteLine($"Polling every {config.GetEffectiveCheckIntervalMinutes()} minutes.");
 
         using var httpClient = new HttpClient();
         while (true)
@@ -106,7 +106,7 @@ internal static class Program
             if (config.RunOnce)
                 return;
 
-            await Task.Delay(TimeSpan.FromMinutes(config.CheckIntervalMinutes));
+            await Task.Delay(TimeSpan.FromMinutes(config.GetEffectiveCheckIntervalMinutes()));
         }
     }
 

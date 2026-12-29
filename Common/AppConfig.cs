@@ -13,6 +13,13 @@ public record AppConfig
     public int CheckIntervalMinutes { get; init; } = 30;
     public bool RunOnce { get; init; }
 
+    public int GetEffectiveCheckIntervalMinutes()
+    {
+        return int.TryParse(Environment.GetEnvironmentVariable("AIMA_CHECK_INTERVAL_MINUTES"), out var interval)
+            ? Math.Clamp(interval, 5, 1440)
+            : Math.Clamp(CheckIntervalMinutes, 5, 1440);
+    }
+
     public static AppConfig LoadFromEnvironment()
     {
         var configPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");

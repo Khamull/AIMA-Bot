@@ -12,6 +12,7 @@ services:
       AIMA_CONFIG_VAULT: /data/config.enc
       AIMA_STATE_FILE: /data/state.json
       AIMA_LOG_FILE: /data/dashboard-log.json
+      AIMA_CHECK_INTERVAL_MINUTES: ${AIMA_CHECK_INTERVAL_MINUTES:-}
       AIMA_DASHBOARD_PASSWORD: ${AIMA_DASHBOARD_PASSWORD:?Set a dashboard password in Portainer}
       AIMA_VAULT_PASSPHRASE: ${AIMA_VAULT_PASSPHRASE:?Set a vault passphrase in Portainer}
     ports:
