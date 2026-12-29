@@ -42,12 +42,12 @@ The dashboard supports initial configuration and updates, current status, last a
 
 ## Portainer and Docker
 
-The public repository is `https://github.com/Khamull/AIMA-Bot.git`, branch `main`. The Compose build context explicitly uses that Git URL because some Portainer Web Editor stacks do not provide the repository root as the local build context. Keep the remote context and `Dockerfile` path aligned.
+The public repository is `https://github.com/Khamull/AIMA-Bot.git`, branch `main`. Portainer reads `docker-compose.yml` from this repository, and the Compose service pulls the public image `ghcr.io/khamull/aima-bot:main` from GHCR with `pull_policy: always`. GitHub Actions publishes the image after changes reach `main`. Keep the image name and workflow target aligned. Do not restore a Compose `build` section unless the deployment approach is intentionally changed.
 
 Portainer environment variables:
 
 - Required: `AIMA_DASHBOARD_PASSWORD`, `AIMA_VAULT_PASSPHRASE`.
-- Optional: `AIMA_DATA_DIR`, `AIMA_WEB_BIND`, `AIMA_WEB_PORT`.
+- Optional: `AIMA_DATA_DIR`, `AIMA_WEB_BIND`, `AIMA_WEB_PORT`, `AIMA_CHECK_INTERVAL_MINUTES` (5–1440 minutes; overrides the dashboard interval when set).
 
 The Dockerfile pins the Playwright image to the same version as the `Microsoft.Playwright` NuGet package. Keep these versions synchronized so Playwright can locate its browser binaries. The image tag is based on the .NET 10 SDK.
 

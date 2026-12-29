@@ -48,7 +48,18 @@ Create a Portainer Stack using **Repository** as the deployment method:
 | `AIMA_WEB_BIND` | Optional host interface; defaults to `0.0.0.0` |
 | `AIMA_CHECK_INTERVAL_MINUTES` | Optional check interval in minutes (5–1440); when set, this overrides the interval saved in the dashboard |
 
-GitHub Actions builds and publishes the container image to `ghcr.io/khamull/aima-bot` after changes reach `main`. The Compose file pulls the `main` tag, so Portainer does not build the image from source. After the first successful workflow run, set the GHCR package visibility to **Public** so the server can pull it without registry credentials. On the first rollout, wait for the **Publish container image** workflow to succeed and make the package public before redeploying the Stack. The Stack still reads this repository for `docker-compose.yml`; no AIMA or Telegram credentials are needed in the GitHub workflow. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
+GitHub Actions builds and publishes the container image to the public GHCR package `ghcr.io/khamull/aima-bot` after changes reach `main`. The Compose file uses the `main` tag and `pull_policy: always`, so Portainer pulls the current image when the Stack is deployed or updated instead of building it from source. The Stack still reads this repository for `docker-compose.yml`; no AIMA or Telegram credentials are needed in the GitHub workflow. After deployment, open `http://<proxmox-host>:8080`; the dashboard username is `admin`, and its password is `AIMA_DASHBOARD_PASSWORD`.
+
+The Compose service uses this image configuration:
+
+```yaml
+services:
+  aima-monitor:
+    image: ghcr.io/khamull/aima-bot:main
+    pull_policy: always
+```
+
+To update an existing Portainer Stack after a new image has been published, open the Stack and use **Update the stack** with **Re-pull image and redeploy** enabled. Keep the Stack's Git repository and Compose path set to this repository and `docker-compose.yml`. `AIMA_CHECK_INTERVAL_MINUTES` is measured in minutes: for example, `720` means 12 hours. If it is unset or blank, the interval configured in the dashboard is used.
 
 Each image also receives a commit SHA tag. Git tags in the form `v1.2.3` publish version tags (`1.2.3`, `1.2`, `1`, and `latest`). To roll back, change the Compose image tag to a known commit SHA or release version and redeploy. The Compose `pull_policy: always` setting makes each deployment check GHCR for the configured tag.
 
